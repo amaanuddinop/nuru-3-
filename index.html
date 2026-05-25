@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Nuru ❤️</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Caveat:wght@500&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            font-family: 'Outfit', sans-serif;
+            background-color: #030712; 
+            transition: background-color 1.5s ease-in-out;
+            color: #ffffff;
+            touch-action: manipulation;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-signature { font-family: 'Great Vibes', cursive; }
+        .font-handwriting { font-family: 'Caveat', cursive; }
+
+        /* Hardware Accelerated text transitions */
+        .fade-element {
+            opacity: 0; transform: translateY(15px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            will-change: opacity, transform; 
+        }
+        .fade-element.visible { opacity: 1; transform: translateY(0); }
+        .fade-element.exit { opacity: 0; transform: translateY(-15px); }
+
+        /* Heartbeat Animation */
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-heartbeat { animation: heartbeat 1.5s infinite ease-in-out; will-change: transform; }
+
+        /* Tree Timeline Styles */
+        .tree-line {
+            position: absolute; left: 50%; top: 0; bottom: 0; width: 4px;
+            background: linear-gradient(to bottom, transparent, #fb7185, #be123c, transparent);
+            transform: translateX(-50%); z-index: 0; opacity: 0; transition: opacity 1s ease;
+        }
+        .tree-node {
+            position: relative; z-index: 10; opacity: 0; transform: translateY(20px) scale(0.8);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tree-node.active { opacity: 1; transform: translateY(0) scale(1); }
+        .glowing-heart { text-shadow: 0 0 20px rgba(244, 63, 94, 0.8); }
+
+        /* Photo Desk Polaroids */
+        .polaroid {
+            position: absolute; background: white; padding: 10px 10px 40px 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4); border-radius: 4px;
+            transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease;
+            cursor: grab; will-change: transform, opacity; z-index: 20;
+        }
+        .polaroid img { width: 100%; height: 220px; object-fit: cover; border-radius: 2px; }
+        .polaroid p { color: #333; font-family: 'Caveat', cursive; font-size: 1.5rem; text-align: center; margin-top: 10px; }
+        .tossed { transform: translateY(-150vh) rotate(45deg) !important; opacity: 0; pointer-events: none; }
+
+        /* 3D Glass Card */
+        .perspective { perspective: 2500px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .card-flap {
+            transform-origin: left center; transition: transform 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .card-flap.open { transform: rotateY(-180deg); }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            border-radius: 1.5rem; overflow: hidden;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(251, 113, 133, 0.5); border-radius: 10px; }
+        
+        /* Tap Sparkle Effect */
+        .tap-sparkle {
+            position: absolute; pointer-events: none; animation: floatUp 0.8s ease-out forwards;
+            font-size: 1.5rem; z-index: 100; will-change: transform, opacity;
+        }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(0.5); } 100% { opacity: 0; transform: translateY(-60px) scale(1.2); } }
+    </style>
+</head>
+<body id="bg-layer" onclick="spawnSparkle(event)">
+
+    <audio id="bg-music" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="entry-stage" class="absolute inset-0 flex items-center justify-center z-50 bg-[#030712] transition-opacity duration-700">
+        <button onclick="startExperience(event)" class="px-10 py-4 rounded-full border border-rose-500/40 text-rose-300 tracking-[0.2em] uppercase text-sm font-semibold transition-transform active:scale-95 animate-pulse relative overflow-hidden group">
+            <span class="relative z-10">Tap to Begin</span>
+            <div class="absolute inset-0 bg-rose-600/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        </button>
+    </div>
+
+    <div id="countdown-stage" class="hidden absolute inset-0 flex flex-col items-center justify-center z-40 opacity-0 transition-opacity duration-700">
+        <h2 class="font-serif italic text-3xl text-rose-400 mb-8 drop-shadow-md">Getting ready...</h2>
+        <div class="animate-heartbeat text-8xl font-light text-white" id="fast-timer">3</div>
+    </div>
+
+    <div id="tree-stage" class="hidden absolute inset-0 flex flex-col items-center justify-start pt-20 px-4 z-30 opacity-0 transition-opacity duration-1000 overflow-hidden" onclick="advanceTree(event)">
+        <div class="tree-line" id="tree-line"></div>
+        
+        <h2 id="tree-title" class="font-serif italic text-3xl md:text-5xl text-rose-300 mb-12 relative z-10 text-center drop-shadow-lg fade-element">Every love story has a timeline...</h2>
+        
+        <div id="tree-nodes" class="relative w-full max-w-lg mx-auto flex flex-col items-center gap-8 md:gap-12 pb-32">
+            </div>
+
+        <p id="tree-hint" class="fixed bottom-10 text-white/40 tracking-[0.3em] uppercase text-xs animate-pulse opacity-0 transition-opacity">
+            Tap screen to grow
+        </p>
+    </div>
+
+    <div id="photo-stage" class="hidden absolute inset-0 flex flex-col items-center justify-center z-20 opacity-0 transition-opacity duration-1000 bg-[#1f0510]">
+        <h2 class="font-serif italic text-2xl md:text-4xl text-rose-300 absolute top-16 text-center w-full z-10 drop-shadow-md pointer-events-none">
+            Swipe the memories to find your gift...
+        </h2>
+
+        <div class="relative w-full max-w-md h-[400px] flex items-center justify-center">
+            
+            <div class="polaroid w-64 md:w-72" style="transform: rotate(8deg); margin-left: 20px;" onclick="toss(this)">
+                <img src="https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=400&h=400&fit=crop" alt="Memory">
+                <p>Strangers...</p>
+            </div>
+            
+            <div class="polaroid w-64 md:w-72" style="transform: rotate(-12deg); margin-top: -30px;" onclick="toss(this)">
+                <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=400&h=400&fit=crop" alt="Memory">
+                <p>Besties ✨</p>
+            </div>
+            
+            <div class="polaroid w-64 md:w-72" style="transform: rotate(5deg); margin-top: 20px;" onclick="toss(this)">
+                <img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=400&h=400&fit=crop" alt="Memory">
+                <p>My Nuru ❤️</p>
+            </div>
+
+            <button id="unlock-btn" onclick="triggerGrandFinale(event)" class="absolute z-0 scale-90 opacity-0 transition-all duration-700 px-8 py-4 rounded-full bg-rose-600 text-white font-bold tracking-widest uppercase shadow-[0_0_30px_rgba(225,29,72,0.5)] hover:bg-rose-500">
+                Open Gift 🎁
+            </button>
+        </div>
+    </div>
+
+    <div id="finale-stage" class="hidden absolute inset-0 flex items-center justify-center p-4 md:p-8 z-10 opacity-0 transition-opacity duration-1000 bg-[#4c0519]">
+        
+        <div class="absolute top-10 left-10 text-6xl animate-float" style="animation-delay: 0s;">🎈</div>
+        <div class="absolute bottom-20 right-10 text-6xl animate-float" style="animation-delay: 1.5s;">🎉</div>
+
+        <div class="perspective relative w-[90%] max-w-[340px] h-[480px]">
+            
+            <div class="absolute inset-0 bg-white rounded-r-3xl rounded-l-xl shadow-2xl p-6 md:p-8 flex flex-col left-0 md:left-1/2 md:-ml-[170px] transition-transform duration-1000 z-0 border border-gray-100" id="card-base">
+                <h3 class="font-serif italic text-3xl text-rose-500 mb-4 border-b-2 border-rose-100 pb-2">To My Love, ❤️</h3>
+                
+                <div class="flex-1 overflow-y-auto pr-2 custom-scroll">
+                    <p id="typewriter-text" class="text-gray-700 text-sm md:text-base leading-relaxed font-semibold min-h-[250px] whitespace-pre-wrap"></p>
+                    
+                    <div class="mt-6 text-right opacity-0 transition-opacity duration-1000" id="signature-block">
+                        <p class="text-gray-400 text-xs uppercase tracking-widest mb-1">Forever yours,</p>
+                        <p class="font-signature text-5xl text-rose-500">Amaan</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="card-flap" class="absolute inset-0 preserve-3d card-flap cursor-pointer z-10 left-0 md:left-1/2 md:-ml-[170px]" onclick="openCard()">
+                
+                <div class="absolute inset-0 bg-gradient-to-br from-rose-400 to-rose-600 rounded-r-3xl rounded-l-xl shadow-[10px_0_30px_rgba(0,0,0,0.3)] backface-hidden flex flex-col items-center justify-center border border-white/20">
+                    <div class="w-28 h-28 bg-white rounded-full flex items-center justify-center text-6xl shadow-lg mb-6 border-4 border-rose-200">
+                        👩🏻
+                    </div>
+                    <h2 class="font-serif italic text-4xl text-white text-center leading-tight drop-shadow-md font-bold">Happy<br>Birthday</h2>
+                    
+                    <div class="absolute bottom-6 bg-white/90 text-rose-500 px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest shadow-lg animate-bounce">
+                        Tap to Open 💌
+                    </div>
+                </div>
+                
+                <div class="absolute inset-0 bg-rose-50 rounded-l-3xl rounded-r-xl shadow-inner backface-hidden flex flex-col items-center justify-center rotate-y-180 border-r border-rose-200">
+                    <div class="text-6xl mb-4">✨💖✨</div>
+                    <h2 class="font-serif italic text-3xl text-rose-500 transform -rotate-12 drop-shadow-sm font-bold">Surprise!</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GLOBAL FX ---
+        function spawnSparkle(e) {
+            const el = document.createElement('div');
+            el.innerHTML = ['💖','✨','🤍','🌸'][Math.floor(Math.random()*4)];
+            el.className = 'tap-sparkle';
+            el.style.left = (e.clientX - 15) + 'px';
+            el.style.top = (e.clientY - 15) + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 800);
+        }
+
+        // --- STAGE 1: ENTRY -> COUNTDOWN ---
+        function startExperience(e) {
+            e.stopPropagation();
+            const music = document.getElementById('bg-music');
+            music.volume = 0.4;
+            music.play().catch(err => console.log("Audio waiting"));
+
+            document.getElementById('entry-stage').classList.add('opacity-0');
+            setTimeout(() => {
+                document.getElementById('entry-stage').classList.add('hidden');
+                const cd = document.getElementById('countdown-stage');
+                cd.classList.remove('hidden');
+                
+                // Force reflow
+                void cd.offsetWidth;
+                cd.classList.remove('opacity-0');
+                
+                runFastTimer();
+            }, 700);
+        }
+
+        function runFastTimer() {
+            let count = 3;
+            const timerEl = document.getElementById('fast-timer');
+            const interval = setInterval(() => {
+                count--;
+                if(count > 0) {
+                    timerEl.innerText = count;
+                } else {
+                    clearInterval(interval);
+                    transitionToTree();
+                }
+            }, 1000);
+        }
+
+        // --- STAGE 2: COUNTDOWN -> TREE TIMELINE ---
+        const treeData = [
+            { date: "20 Nov 2024", text: "First Sight. Strangers." },
+            { date: "24 Nov 2025", text: "First Chat. We became Friends." },
+            { date: "Soon after...", text: "Friend ➔ Bahen ➔ Close friend" },
+            { date: "The Bond Grew", text: "Bestfriend ➔ Bestie ➔ Closest insaan" },
+            { date: "The Realization", text: "I fell in love. You became my Girlfriend." },
+            { date: "The Future", text: "And one day... Phir Wife 💍" }
+        ];
+        let currentTreeNode = -1;
+        let isTreeAnimating = false;
+
+        function transitionToTree() {
+            document.getElementById('countdown-stage').classList.add('opacity-0');
+            setTimeout(() => {
+                document.getElementById('countdown-stage').classList.add('hidden');
+                
+                const treeStage = document.getElementById('tree-stage');
+                treeStage.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    treeStage.classList.remove('opacity-0');
+                    document.getElementById('tree-title').classList.add('visible');
+                    document.getElementById('tree-line').style.opacity = '1';
+                    
+                    setTimeout(() => {
+                        document.getElementById('tree-hint').classList.remove('opacity-0');
+                    }, 1000);
+                }, 100);
+            }, 700);
+        }
+
+        function advanceTree(e) {
+            if (isTreeAnimating) return;
+            isTreeAnimating = true;
+            currentTreeNode++;
+
+            const container = document.getElementById('tree-nodes');
+
+            if (currentTreeNode >= treeData.length) {
+                transitionToPhotos();
+                return;
+            }
+
+            // Create Node
+            const node = document.createElement('div');
+            node.className = 'tree-node flex items-center w-full ' + (currentTreeNode % 2 === 0 ? 'justify-start' : 'justify-end');
+            
+            const content = `
+                <div class="${currentTreeNode % 2 === 0 ? 'pr-8 text-right' : 'pl-8 text-left'} w-1/2 relative">
+                    <div class="absolute top-1/2 ${currentTreeNode % 2 === 0 ? '-right-6' : '-left-6'} transform -translate-y-1/2 text-4xl glowing-heart">❤️</div>
+                    <p class="text-rose-300 font-bold text-sm tracking-widest uppercase mb-1">${treeData[currentTreeNode].date}</p>
+                    <p class="text-white text-lg md:text-xl font-serif">${treeData[currentTreeNode].text}</p>
+                </div>
+            `;
+            node.innerHTML = content;
+            container.appendChild(node);
+
+            // Change background slightly darker red with progress
+            const depths = ["#030712", "#11040a", "#1e0614", "#2c071d", "#3b0726", "#4c0519"];
+            document.getElementById('bg-layer').style.backgroundColor = depths[currentTreeNode];
+
+            // Animate in
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    node.classList.add('active');
+                    isTreeAnimating = false;
+                }, 50);
+            });
+        }
+
+        // --- STAGE 3: TREE -> PHOTO DESK ---
+        let polaroidsLeft = 3;
+
+        function transitionToPhotos() {
+            document.getElementById('tree-stage').classList.add('opacity-0');
+            setTimeout(() => {
+                document.getElementById('tree-stage').classList.add('hidden');
+                
+                const photoStage = document.getElementById('photo-stage');
+                photoStage.classList.remove('hidden');
+                setTimeout(() => photoStage.classList.remove('opacity-0'), 100);
+            }, 1000);
+        }
+
+        function toss(element) {
+            if(element.classList.contains('tossed')) return;
+            element.classList.add('tossed');
+            polaroidsLeft--;
+            
+            if(polaroidsLeft === 0) {
+                setTimeout(() => {
+                    const btn = document.getElementById('unlock-btn');
+                    btn.classList.remove('opacity-0', 'scale-90');
+                    btn.classList.add('opacity-100', 'scale-100', 'z-30');
+                }, 500);
+            }
+        }
+
+        // --- STAGE 4: PHOTOS -> 3D FINALE ---
+        function triggerGrandFinale(e) {
+            e.stopPropagation();
+            document.getElementById('photo-stage').classList.add('opacity-0');
+            
+            setTimeout(() => {
+                document.getElementById('photo-stage').classList.add('hidden');
+                const finaleStage = document.getElementById('finale-stage');
+                
+                finaleStage.classList.remove('hidden');
+                setTimeout(() => finaleStage.classList.remove('opacity-0'), 100);
+            }, 1000);
+        }
+
+        // --- STAGE 5: 3D CARD OPENING & TYPEWRITER ---
+        let isCardOpen = false;
+        const finalLetter = "Every single day with you feels like a gift, but today is entirely about celebrating the most beautiful soul on this earth.\n\nYou are my Namoni. You are my Nuru. You are the girl who brings me pure peace just by existing.\n\nI will spend the rest of my life trying to make your birthdays as special as you make every ordinary day for me.\n\nHappy Birthday, my beautiful girlfriend.";
+        
+        function openCard() {
+            if(isCardOpen) return;
+            isCardOpen = true;
+            
+            const flap = document.getElementById('card-flap');
+            const base = document.getElementById('card-base');
+            
+            flap.classList.add('open');
+            
+            // Slide math for Desktop
+            if(window.innerWidth > 768) {
+                base.style.transform = "translateX(170px)";
+                flap.style.transform = "translateX(-170px) rotateY(-180deg)";
+            } else {
+                flap.style.transform = "rotateY(-180deg) translateX(10px)";
+            }
+            
+            // Fire Confetti
+            setTimeout(() => {
+                fireConfettiStorm();
+                startTypewriter();
+            }, 800);
+        }
+
+        function startTypewriter() {
+            const textElement = document.getElementById("typewriter-text");
+            let i = 0;
+            const speed = 40; // typing speed
+            
+            function type() {
+                if (i < finalLetter.length) {
+                    textElement.innerHTML += finalLetter.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    // Show signature when done
+                    document.getElementById('signature-block').classList.remove('opacity-0');
+                }
+            }
+            type();
+        }
+
+        function fireConfettiStorm() {
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100, colors: ['#f43f5e', '#fb7185', '#ffffff'] };
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                
+                const particleCount = 20 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 300); 
+        }
+    </script>
+</body>
+</html>
